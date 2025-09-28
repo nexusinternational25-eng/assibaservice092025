@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connexion prestataire</title></head><body><header></header><main><h1>Connexion prestataire</h1><form id="loginForm"><label>Email<input type="email" name="email" required></label><br><label>Mot de passe<input type="password" name="password" required></label><br><button type="submit">Se connecter</button></form><div id="msg"></div></main><script>
+document.getElementById('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  document.getElementById('msg').textContent='Connexion...';
+  try{
+    const res = await fetch('/api/prestataire/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j = await res.json();
+    if(j.success && j.token){ localStorage.setItem('assiba_token', j.token); localStorage.setItem('assiba_prestataire', JSON.stringify(j.prestataire||{})); document.getElementById('msg').textContent='Connecté'; setTimeout(()=>{window.location.href='./prestataire_dashboard.html'},700);} else { document.getElementById('msg').textContent='Erreur: '+(j.error||JSON.stringify(j)); }
+  }catch(err){ document.getElementById('msg').textContent='Erreur réseau: '+err.message; }
+});
+</script></body></html>

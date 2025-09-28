@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin Dashboard</title></head><body><main><h1>Admin Dashboard</h1></main><div id="adminContent">Chargement...</div>
+<script>
+(async function(){
+  const token = localStorage.getItem('assiba_admin_token');
+  const exp = parseInt(localStorage.getItem('assiba_admin_exp') || '0', 10);
+  if(!token || Date.now() > exp){ window.location.href = './admin_login.html'; return; }
+  // fetch prestataires (with offline fallback)
+  try {
+    const res = await fetch('/api/admin/prestataires', { headers: { 'Authorization': 'Bearer ' + token } });
+    const j = await res.json();
+    if(j.success){
+      // render simple table
+      let html = '<h2>Prestataires</h2><table border="1"><tr><th>ID</th><th>Nom</th><th>Email</th><th>Abonnement</th><th>Assurance</th><th>Actif</th></tr>';
+      j.data.forEach(p=> html += '<tr><td>'+p.id+'</td><td>'+p.nom+'</td><td>'+p.email+'</td><td>'+ (p.abonnement && p.abonnement.paid ? 'Oui':'Non') +'</td><td>'+ (p.assurance ? 'Oui':'Non') +'</td><td>'+ (p.actif? 'Oui':'Non') +'</td></tr>');
+      html += '</table>';
+      document.getElementById('adminContent').innerHTML = html;
+      // cache for offline usage
+      if('caches' in window) caches.open('admin-cache-v1').then(c=> c.put('/api/admin/prestataires', new Response(JSON.stringify(j.data))));
+    } else {
+      document.getElementById('adminContent').textContent = 'Erreur: ' + (j.error || '');
+    }
+  } catch(e){
+    // offline fallback: try to read cache
+    if('caches' in window){
+      const cache = await caches.open('admin-cache-v1');
+      const cached = await cache.match('/api/admin/prestataires');
+      if(cached){
+        const data = await cached.json();
+        let html = '<h2>Prestataires (cache)</h2><table border="1"><tr><th>ID</th><th>Nom</th><th>Email</th><th>Abonnement</th><th>Assurance</th><th>Actif</th></tr>';
+        data.forEach(p=> html += '<tr><td>'+p.id+'</td><td>'+p.nom+'</td><td>'+p.email+'</td><td>?</td><td>?</td><td>?</td></tr>');
+        html += '</table>';
+        document.getElementById('adminContent').innerHTML = html;
+      } else {
+        document.getElementById('adminContent').textContent = 'Hors ligne et pas de cache disponible.';
+      }
+    } else {
+      document.getElementById('adminContent').textContent = 'Hors ligne.';
+    }
+  }
+})();
+</script>
+</body></html>

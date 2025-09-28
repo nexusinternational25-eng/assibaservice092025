@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Devenir prestataire</title></head>
+<body>
+<header></header>
+<main>
+<h1>Devenir prestataire</h1>
+<form id="prestataireForm">
+  <label>Nom complet<input type="text" name="nom" required></label><br>
+  <label>Email<input type="email" name="email" required></label><br>
+  <label>Téléphone<input type="tel" name="telephone" required></label><br>
+  <label>Mot de passe<input type="password" name="password" required minlength="6"></label><br>
+  <button type="submit">S'inscrire</button>
+</form>
+<p>Vous pouvez payer votre abonnement ici: <a href="./abonnement.html">Abonnement</a></p>
+<p>Si vous avez une assurance, vous pouvez la déclarer ici: <a href="./assurance.html">Assurance</a></p>
+<div id="msg"></div>
+</main>
+<script>
+document.getElementById('prestataireForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  document.getElementById('msg').textContent='Envoi en cours...';
+  try{
+    const res = await fetch('/api/prestataire/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+    const j = await res.json();
+    if(j.success){ document.getElementById('msg').textContent = j.msg || 'Inscription réussie'; e.target.reset(); }
+    else{ document.getElementById('msg').textContent = 'Erreur: ' + (j.error || JSON.stringify(j)); }
+  }catch(err){ document.getElementById('msg').textContent = 'Erreur réseau: ' + err.message; }
+});
+</script>
+</body>
+</html>
